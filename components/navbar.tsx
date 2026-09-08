@@ -123,6 +123,8 @@ export const Navbar = () => {
                 {item.children && item.children.length > 0 ? (
                   <div>
                     <button
+                      aria-expanded={!!openDropdowns[idx]}
+                      aria-controls={`mobile-submenu-${idx}`}
                       onClick={() => {
                         const newOpen = { ...openDropdowns };
                         newOpen[idx] = !newOpen[idx];
@@ -145,7 +147,8 @@ export const Navbar = () => {
                       </svg>
                     </button>
                     {openDropdowns[idx] && (
-                      <div className="ml-4 mt-2 flex flex-col gap-2">
+                      <div id={`mobile-submenu-${idx}`} className="ml-4 mt-2 flex flex-col gap-2">
+                        {item.link === "/ppid" && <Link href="/ppid" className="block py-2 text-sm" onClick={() => setIsMobileMenuOpen(false)}>Beranda PPID</Link>}
                         {item.children.map((child, childIdx) => (
                           <Link
                             key={`mobile-child-${idx}-${childIdx}`}

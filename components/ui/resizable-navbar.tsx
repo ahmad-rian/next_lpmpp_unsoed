@@ -120,19 +120,28 @@ export const NavBody = ({ children, className, visible = false }: NavBodyProps) 
 
 export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
     const [hovered, setHovered] = useState<number | null>(null);
+    function handleEscape(event: React.KeyboardEvent<HTMLAnchorElement>) {
+        if (event.key === "Escape") {
+            (event.currentTarget.closest("[data-navigation-item]")?.querySelector("a") as HTMLAnchorElement | null)?.focus();
+            setHovered(null);
+        }
+    }
 
     return (
         <motion.div
-            onMouseLeave={() => setHovered(null)}
+            onMouseLeave={(event) => { if (!event.currentTarget.contains(document.activeElement)) setHovered(null); }}
             className={cn(
                 "absolute inset-0 hidden flex-1 flex-row items-center justify-center space-x-2 text-sm font-medium text-zinc-600 transition duration-200 hover:text-zinc-800 lg:flex lg:space-x-2",
                 className
             )}
         >
             {items.map((item, idx) => (
-                <div key={`nav-item-${idx}`} className="relative group">
+                <div key={`nav-item-${idx}`} data-navigation-item className="relative group" onMouseEnter={() => setHovered(idx)} onFocus={() => setHovered(idx)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHovered(null); }}>
                     <Link
                         onMouseEnter={() => setHovered(idx)}
+                        onKeyDown={handleEscape}
+                        aria-expanded={item.children?.length ? hovered === idx : undefined}
+                        aria-controls={item.children?.length ? `desktop-submenu-${idx}` : undefined}
                         onClick={onItemClick}
                         className="relative px-4 py-2 text-neutral-600 dark:text-neutral-300 flex items-center gap-1 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors"
                         href={item.link}
@@ -163,13 +172,15 @@ export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
 
                     {/* Dropdown Menu */}
                     {item.children && item.children.length > 0 && (
-                        <div className="absolute top-full left-0 mt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 ease-in-out z-[70]">
+                        <div id={`desktop-submenu-${idx}`} className={cn("absolute top-full left-0 pt-2 z-[70]", hovered === idx ? "block" : "hidden")}>
                             <div className="bg-white dark:bg-zinc-800 rounded-xl shadow-xl border border-red-200 dark:border-red-900/50 p-4 min-w-[280px] backdrop-blur-sm">
                                 <div className="grid gap-2">
                                     {item.children.map((child, childIdx) => (
                                         <Link
                                             key={`child-${idx}-${childIdx}`}
                                             href={child.href}
+                                            onKeyDown={handleEscape}
+                                            onClick={() => { setHovered(null); onItemClick?.(); }}
                                             className="group/item flex items-start gap-3 p-3 rounded-lg transition-all duration-200 border border-transparent hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-200 dark:hover:border-red-900/50"
                                         >
                                             {child.icon && (
@@ -262,7 +273,7 @@ export const MobileNavMenu = ({
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
                     className={cn(
-                        "w-full flex flex-col items-start justify-start gap-4 rounded-lg bg-white px-4 py-8 shadow-[0_0_24px_rgba(220,38,38,0.06),0_1px_1px_rgba(0,0,0,0.05),0_0_0_1px_rgba(220,38,38,0.04),0_0_4px_rgba(220,38,38,0.08),0_16px_68px_rgba(220,38,38,0.05),0_1px_0_rgba(255,255,255,0.1)_inset] dark:bg-zinc-950",
+                        "w-full max-h-[calc(100dvh-120px)] overflow-y-auto flex flex-col items-start justify-start gap-4 rounded-lg bg-white px-4 py-8 shadow-[0_0_24px_rgba(220,38,38,0.06),0_1px_1px_rgba(0,0,0,0.05),0_0_0_1px_rgba(220,38,38,0.04),0_0_4px_rgba(220,38,38,0.08),0_16px_68px_rgba(220,38,38,0.05),0_1px_0_rgba(255,255,255,0.1)_inset] dark:bg-zinc-950",
                         className
                     )}
                 >

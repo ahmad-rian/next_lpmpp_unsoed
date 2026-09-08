@@ -1,0 +1,16 @@
+ALTER TABLE `Document`
+  ADD COLUMN `ppidCategory` ENUM('PROFIL', 'BERKALA', 'SETIAP_SAAT', 'SERTA_MERTA', 'PERMOHONAN', 'PENGADUAN') NULL,
+  ADD COLUMN `year` INTEGER NULL;
+
+CREATE TABLE `PpidPage` (
+  `id` VARCHAR(191) NOT NULL,
+  `slug` VARCHAR(191) NOT NULL,
+  `title` VARCHAR(191) NOT NULL,
+  `content` LONGTEXT NOT NULL,
+  `links` JSON NOT NULL,
+  `isPublished` BOOLEAN NOT NULL DEFAULT false,
+  `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `updatedAt` DATETIME(3) NOT NULL,
+  UNIQUE INDEX `PpidPage_slug_key`(`slug`),
+  PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

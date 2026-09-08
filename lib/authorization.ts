@@ -389,6 +389,15 @@ export const DEFAULT_PERMISSIONS = {
         ],
     },
 
+    ppid: {
+        displayName: "PPID",
+        permissions: [
+            { name: "ppid.view", displayName: "Lihat PPID" },
+            { name: "ppid.create", displayName: "Tambah PPID" },
+            { name: "ppid.update", displayName: "Ubah PPID" },
+            { name: "ppid.delete", displayName: "Hapus PPID" },
+        ],
+    },
     // SPMI
     spmi: {
         displayName: "SPMI",
@@ -541,6 +550,7 @@ export const DEFAULT_ROLES = [
             // SPMI
             "spmi.view", "spmi.update",
             "spmi-documents.view", "spmi-documents.create", "spmi-documents.update", "spmi-documents.delete",
+            "ppid.view", "ppid.create", "ppid.update", "ppid.delete",
             "gpm.view", "gpm.create", "gpm.update", "gpm.delete",
             // Akreditasi
             "accreditation.view", "accreditation.create", "accreditation.update", "accreditation.delete",
@@ -596,7 +606,7 @@ export const DEFAULT_ROLES = [
             "staff.view",
             "centers.view",
             "spmi.view",
-            "spmi-documents.view",
+            "spmi-documents.view", "ppid.view",
             "gpm.view",
             "accreditation.view",
             "programs.view",

@@ -431,7 +431,7 @@ export function AdminNavbar() {
             href="/admin/ppid"
             className={clsx(
               "flex items-center gap-2 px-3 py-2 rounded-lg transition-colors",
-              pathname === "/admin/ppid"
+              pathname.startsWith("/admin/ppid")
                 ? "bg-primary text-primary-foreground"
                 : "text-foreground hover:bg-default-100"
             )}
@@ -749,7 +749,7 @@ export function AdminNavbar() {
                 href="/admin/ppid"
                 className={clsx(
                   "flex items-center gap-3 w-full px-4 py-3 rounded-lg",
-                  pathname === "/admin/ppid"
+                  pathname.startsWith("/admin/ppid")
                     ? "bg-primary text-primary-foreground font-semibold"
                     : "hover:bg-default-100"
                 )}

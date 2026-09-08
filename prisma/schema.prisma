@@ -210,9 +210,31 @@ model SpmiContent {
   updatedAt DateTime @updatedAt
 }
 
+model PpidPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  content     String   @db.LongText
+  links       Json
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum PpidCategory {
+  PROFIL
+  BERKALA
+  SETIAP_SAAT
+  SERTA_MERTA
+  PERMOHONAN
+  PENGADUAN
+}
+
 model Document {
   id          String       @id @default(cuid())
   type        DocumentType
+  ppidCategory PpidCategory?
+  year        Int?
   title       String
   description String?      @db.Text
   fileUrl     String       @db.Text

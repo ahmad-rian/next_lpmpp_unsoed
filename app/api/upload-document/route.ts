@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
+import { auth } from "@/auth";
+import { hasAnyPermission } from "@/lib/authorization";
 import { requireAdmin } from "@/lib/auth-helpers";
 
 export async function POST(request: NextRequest) {
   try {
     // Check authentication
     const guard = await requireAdmin();
-    if (guard instanceof NextResponse) return guard;
+    if (guard instanceof NextResponse) {
+      const session = await auth();
+      if (!session?.user?.id || !await hasAnyPermission(session.user.id, ["ppid.create", "ppid.update"])) return guard;
+    }
 
     const formData = await request.formData();
     const file = formData.get("file") as File;
