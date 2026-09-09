@@ -79,7 +79,7 @@ export function PpidPublicPage({ slug }: { slug: string }) {
           <div role="alert" className="space-y-3">
             <p>{error}</p>
             <Button
-              color="primary"
+              color="danger"
               onPress={() => setAttempt((value) => value + 1)}
             >
               Coba lagi

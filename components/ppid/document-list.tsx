@@ -56,7 +56,7 @@ export function PpidInformationCard({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`${isLink ? "Buka tautan" : "Buka dokumen"}: ${item.title} (tab baru)`}
-          className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${isLink ? "bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-600" : "bg-teal-700 hover:bg-teal-800 dark:bg-teal-700"}`}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-red-600 dark:hover:bg-red-700"
         >
           <Icon aria-hidden="true" className="h-5 w-5" />
           {isLink ? "Buka tautan" : "Buka dokumen"}
@@ -144,7 +144,7 @@ export function PpidDocumentList({ category }: { category?: PpidCategory }) {
         <div role="alert" className="space-y-3">
           <p>{error}</p>
           <Button
-            color="primary"
+            color="danger"
             startContent={<ArrowPathIcon className="h-4 w-4" />}
             onPress={() => setAttempt((value) => value + 1)}
           >
