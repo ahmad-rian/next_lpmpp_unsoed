@@ -139,27 +139,36 @@ export function isDocumentYear(value: unknown): value is number {
     value <= 9999
   );
 }
-export function validatePpidPage(
-  value: unknown,
-): value is Omit<PpidPageContent, "slug" | "updatedAt"> {
-  if (!value || typeof value !== "object") return false;
-  const data = value as Record<string, unknown>;
-  return (
-    typeof data.title === "string" &&
-    data.title.trim().length > 0 &&
-    data.title.length <= 191 &&
-    typeof data.content === "string" &&
-    data.content.length <= 200000 &&
-    typeof data.isPublished === "boolean" &&
-    Array.isArray(data.links) &&
-    data.links.length <= 30 &&
-    data.links.every(
-      (link) =>
-        link &&
-        typeof link.label === "string" &&
-        link.label.trim().length > 0 &&
-        link.label.length <= 191 &&
-        isSafePpidUrl(link.url),
-    )
-  );
+// Navigation is separate from persisted page slugs: retain the old Pengaduan page.
+export const PPID_MENU = [
+  ...PPID_SECTIONS.filter((section) => section.slug !== "pengaduan").map(
+    (section) => ({
+      slug: section.slug,
+      title: section.slug === "beranda" ? "Beranda PPID" : section.title,
+      description: section.description,
+      href: ppidHref(section.slug),
+    }),
+  ),
+  {
+    slug: "universitas",
+    title: "PPID Universitas",
+    description:
+      "Kunjungi portal informasi publik Universitas Jenderal Soedirman.",
+    href: "https://ppid.unsoed.ac.id/",
+  },
+];
+
+export interface PpidInformation {
+  id: string;
+  type: string;
+  sourceType: "DOCUMENT" | "LINK";
+  title: string;
+  description: string | null;
+  fileUrl: string;
+  fileName: string;
+  fileSize: number | null;
+  ppidCategory: PpidCategory | null;
+  year: number | null;
+  order: number;
+  isActive: boolean;
 }

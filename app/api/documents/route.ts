@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/auth-helpers";
 import {
   isDocumentType,
+  isDocumentSource,
   documentPermission,
   validateDocument,
 } from "@/lib/document-validation";
@@ -38,6 +39,12 @@ export async function GET(request: NextRequest) {
     const type = params.get("type");
     const category = params.get("ppidCategory");
     const year = params.get("year");
+    const sourceType = params.get("sourceType");
+    if (
+      sourceType !== null &&
+      (type !== "PPID" || !isDocumentSource(sourceType))
+    )
+      return badRequest("Filter sumber tidak valid");
     const includeInactive = params.get("includeInactive");
     if (type !== null && !isDocumentType(type))
       return badRequest("Tipe dokumen tidak valid");
@@ -72,6 +79,7 @@ export async function GET(request: NextRequest) {
           ? { ppidCategory: category }
           : {}),
       ...(year !== null ? { year: Number(year) } : {}),
+      ...(isDocumentSource(sourceType) ? { sourceType } : {}),
     };
     return NextResponse.json(
       await prisma.document.findMany({
@@ -96,6 +104,7 @@ export async function POST(request: NextRequest) {
     if (guard instanceof NextResponse) return guard;
     const values = {
       ...data,
+      sourceType: data.sourceType === undefined ? "DOCUMENT" : data.sourceType,
       order: data.order ?? 0,
       isActive: data.isActive ?? true,
     };
@@ -104,11 +113,15 @@ export async function POST(request: NextRequest) {
     const document = await prisma.document.create({
       data: {
         type: data.type,
+        sourceType: values.sourceType as "DOCUMENT" | "LINK",
         title: (data.title as string).trim(),
         description: (data.description as string | null) ?? null,
         fileUrl: data.fileUrl as string,
-        fileName: data.fileName as string,
-        fileSize: (data.fileSize as number | null) ?? null,
+        fileName: values.sourceType === "LINK" ? "" : (data.fileName as string),
+        fileSize:
+          values.sourceType === "LINK"
+            ? null
+            : ((data.fileSize as number | null) ?? null),
         order: values.order as number,
         isActive: values.isActive as boolean,
         ppidCategory: isPpidCategory(data.ppidCategory)
@@ -147,6 +160,10 @@ export async function PUT(request: NextRequest) {
     const merged = {
       ...existing,
       ...data,
+      sourceType:
+        data.sourceType === undefined
+          ? (existing.sourceType ?? "DOCUMENT")
+          : data.sourceType,
       type,
       ppidCategory:
         type === "PPID"
@@ -155,6 +172,12 @@ export async function PUT(request: NextRequest) {
             : data.ppidCategory
           : null,
     };
+    if (
+      merged.sourceType !== (existing.sourceType ?? "DOCUMENT") &&
+      (typeof data.fileUrl !== "string" ||
+        (merged.sourceType === "DOCUMENT" && typeof data.fileName !== "string"))
+    )
+      return badRequest("Isi sumber baru saat mengganti Link / Dokumen");
     if (type !== "PPID" && data.ppidCategory != null)
       return badRequest("Kategori hanya untuk dokumen PPID");
     const error = validateDocument(merged, type);
@@ -164,11 +187,16 @@ export async function PUT(request: NextRequest) {
       where: { id: existing.id, type: existing.type },
       data: {
         type,
+        sourceType: merged.sourceType as "DOCUMENT" | "LINK",
         title: (merged.title as string).trim(),
         description: merged.description as string | null,
         fileUrl: merged.fileUrl as string,
-        fileName: merged.fileName as string,
-        fileSize: merged.fileSize as number | null,
+        fileName:
+          merged.sourceType === "LINK" ? "" : (merged.fileName as string),
+        fileSize:
+          merged.sourceType === "LINK"
+            ? null
+            : (merged.fileSize as number | null),
         order: merged.order as number,
         isActive: merged.isActive as boolean,
         ppidCategory:

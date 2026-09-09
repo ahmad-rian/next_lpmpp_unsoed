@@ -7,6 +7,7 @@ import {
     useMotionValueEvent,
 } from "framer-motion";
 import Link from "next/link";
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 
 import React, { useRef, useState } from "react";
 
@@ -179,6 +180,8 @@ export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
                                         <Link
                                             key={`child-${idx}-${childIdx}`}
                                             href={child.href}
+                            target={/^https?:\/\//i.test(child.href) ? "_blank" : undefined}
+                            rel={/^https?:\/\//i.test(child.href) ? "noopener noreferrer" : undefined}
                                             onKeyDown={handleEscape}
                                             onClick={() => { setHovered(null); onItemClick?.(); }}
                                             className="group/item flex items-start gap-3 p-3 rounded-lg transition-all duration-200 border border-transparent hover:bg-red-50 dark:hover:bg-red-950/30 hover:border-red-200 dark:hover:border-red-900/50"
@@ -192,7 +195,7 @@ export const NavItems = ({ items, className, onItemClick }: NavItemsProps) => {
                                             )}
                                             <div className="flex-1">
                                                 <div className="font-semibold text-sm transition-colors text-gray-900 dark:text-gray-100 group-hover/item:text-red-600 dark:group-hover/item:text-red-400">
-                                                    {child.label}
+                                                    {child.label}{/^https?:\/\//i.test(child.href) && <><ArrowTopRightOnSquareIcon aria-hidden="true" className="ml-1 inline h-4 w-4 shrink-0" /><span className="sr-only"> (tab baru)</span></>}
                                                 </div>
                                                 {child.description && (
                                                     <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">

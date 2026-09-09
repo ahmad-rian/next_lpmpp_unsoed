@@ -1,14 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import {
-  Table,
-  TableHeader,
-  TableColumn,
-  TableBody,
-  TableRow,
-  TableCell,
-} from "@heroui/table";
+import { useEffect, useState } from "react";
 import { Button } from "@heroui/button";
 import {
   Modal,
@@ -16,558 +8,667 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
-  useDisclosure,
 } from "@heroui/modal";
 import { Input, Textarea } from "@heroui/input";
-import { Card, CardBody } from "@heroui/card";
-import { DocumentUpload } from "@/components/document-upload";
 import { Switch } from "@heroui/switch";
-import { PPID_CATEGORIES, type PpidCategory } from "@/lib/ppid";
+import {
+  PlusIcon,
+  PencilSquareIcon,
+  TrashIcon,
+  ArrowTopRightOnSquareIcon,
+  LinkIcon,
+  DocumentTextIcon,
+  ArrowPathIcon,
+} from "@heroicons/react/24/outline";
+import { DocumentUpload } from "@/components/document-upload";
 import { usePpidPermissions } from "@/components/ppid/admin-access";
-import { AdminPageLayout } from "@/components/admin-page-layout";
+import { SourceBadge } from "@/components/ppid/visuals";
+import {
+  PPID_CATEGORIES,
+  isSafePpidUrl,
+  type PpidInformation,
+} from "@/lib/ppid";
 
-const PencilIcon = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={1.5}
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"
-    />
-  </svg>
-);
-
-const TrashIcon = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={1.5}
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"
-    />
-  </svg>
-);
-
-const PlusIcon = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={1.5}
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 4.5v15m7.5-7.5h-15"
-    />
-  </svg>
-);
-
-const DocumentIcon = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={1.5}
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"
-    />
-  </svg>
-);
-
-interface Document {
-  id: string;
-  type: string;
-  title: string;
-  description: string | null;
-  fileUrl: string;
-  fileName: string;
-  fileSize: number | null;
-  order: number;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  ppidCategory: PpidCategory | null;
-  year: number | null;
-}
+const emptyForm = () => ({
+  id: "",
+  title: "",
+  description: "",
+  sourceType: "DOCUMENT" as "DOCUMENT" | "LINK",
+  documentUrl: "",
+  fileName: "",
+  fileSize: null as number | null,
+  linkUrl: "",
+  ppidCategory: "",
+  year: "",
+  order: "0",
+  isActive: true,
+});
+const selectStyle =
+  "w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-600 dark:bg-slate-900";
 
 export default function PpidAdminPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
+  const permissions = usePpidPermissions();
+  const [items, setItems] = useState<PpidInformation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [listError, setListError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [year, setYear] = useState("");
-  const permissions = usePpidPermissions();
-  const canCreate = permissions.includes("ppid.create");
-  const canUpdate = permissions.includes("ppid.update");
-  const canDelete = permissions.includes("ppid.delete");
-  const years = Array.from(
-    new Set(documents.flatMap((doc) => (doc.year ? [doc.year] : []))),
-  ).sort((a, b) => b - a);
-  const filteredDocuments = documents.filter(
-    (doc) =>
-      (!category ||
-        (category === "uncategorized"
-          ? !doc.ppidCategory
-          : doc.ppidCategory === category)) &&
-      (!year || String(doc.year) === year) &&
-      `${doc.title} ${doc.description ?? ""}`
-        .toLocaleLowerCase("id")
-        .includes(search.toLocaleLowerCase("id")),
-  );
-
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const [formData, setFormData] = useState({
-    id: "",
-    type: "PPID",
-    title: "",
-    description: "",
-    fileUrl: "",
-    fileName: "",
-    fileSize: 0,
-    order: 0,
-    ppidCategory: "",
-    year: "",
-    isActive: true,
-  });
-
-  const {
-    isOpen: isDeleteOpen,
-    onOpen: onDeleteOpen,
-    onClose: onDeleteClose,
-  } = useDisclosure();
-  const [documentToDelete, setDocumentToDelete] = useState<Document | null>(
-    null,
-  );
-
-  useEffect(() => {
-    fetchDocuments();
-  }, []);
-
-  const fetchDocuments = async () => {
-    setError("");
+  const [source, setSource] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [open, setOpen] = useState(false);
+  const [deleting, setDeleting] = useState<PpidInformation | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const busy = saving || uploading;
+  async function refresh() {
+    setLoading(true);
+    setListError("");
     try {
       const response = await fetch(
         "/api/documents?type=PPID&includeInactive=true",
       );
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Dokumen gagal dimuat.");
-      setDocuments(Array.isArray(data) ? data : []);
+      if (!response.ok)
+        throw new Error(data.error || "Informasi gagal dimuat.");
+      setItems(data);
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Dokumen gagal dimuat.",
+      setListError(
+        error instanceof Error ? error.message : "Informasi gagal dimuat.",
       );
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleAdd = () => {
-    setFormData({
-      id: "",
-      type: "PPID",
-      title: "",
-      description: "",
-      fileUrl: "",
-      fileName: "",
-      fileSize: 0,
-      order: documents.length + 1,
-      ppidCategory: "",
-      year: "",
-      isActive: true,
-    });
-    setError("");
-    onOpen();
-  };
-
-  const handleEdit = (document: Document) => {
-    setFormData({
-      id: document.id,
-      type: "PPID",
-      title: document.title,
-      description: document.description || "",
-      fileUrl: document.fileUrl,
-      fileName: document.fileName,
-      fileSize: document.fileSize || 0,
-      order: document.order,
-      ppidCategory: document.ppidCategory ?? "",
-      year: document.year?.toString() ?? "",
-      isActive: document.isActive,
-    });
-    setError("");
-    onOpen();
-  };
-
-  const handleSave = async () => {
+  }
+  useEffect(() => {
+    void refresh();
+  }, []);
+  function edit(item?: PpidInformation) {
+    setForm(
+      item
+        ? {
+            id: item.id,
+            title: item.title,
+            description: item.description ?? "",
+            sourceType: item.sourceType ?? "DOCUMENT",
+            documentUrl: item.sourceType === "LINK" ? "" : item.fileUrl,
+            linkUrl: item.sourceType === "LINK" ? item.fileUrl : "",
+            fileName: item.sourceType === "LINK" ? "" : item.fileName,
+            fileSize: item.sourceType === "LINK" ? null : item.fileSize,
+            ppidCategory: item.ppidCategory ?? "",
+            year: item.year?.toString() ?? "",
+            order: String(item.order),
+            isActive: item.isActive,
+          }
+        : { ...emptyForm(), order: String(items.length) },
+    );
+    setFormError("");
+    setNotice("");
+    setOpen(true);
+  }
+  async function save() {
     setSaving(true);
-    setError("");
+    setFormError("");
     try {
-      const method = formData.id ? "PUT" : "POST";
       const response = await fetch("/api/documents", {
-        method,
+        method: form.id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
-          ppidCategory: formData.ppidCategory || null,
-          year: formData.year ? Number(formData.year) : null,
+          id: form.id || undefined,
+          type: "PPID",
+          title: form.title.trim(),
+          description: form.description,
+          sourceType: form.sourceType,
+          fileUrl:
+            form.sourceType === "LINK" ? form.linkUrl.trim() : form.documentUrl,
+          fileName: form.sourceType === "LINK" ? "" : form.fileName,
+          fileSize: form.sourceType === "LINK" ? null : form.fileSize,
+          ppidCategory: form.ppidCategory || null,
+          year: form.year ? Number(form.year) : null,
+          order: Number(form.order),
+          isActive: form.isActive,
         }),
       });
-
+      const data = await response.json();
       if (!response.ok)
-        throw new Error(
-          (await response.json()).error || "Operasi dokumen gagal.",
-        );
-      if (response.ok) {
-        await fetchDocuments();
-        onClose();
-      }
+        throw new Error(data.error || "Informasi gagal disimpan.");
+      setOpen(false);
+      setNotice("Informasi berhasil disimpan.");
+      await refresh();
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Dokumen gagal disimpan.",
+      setFormError(
+        error instanceof Error ? error.message : "Informasi gagal disimpan.",
       );
     } finally {
       setSaving(false);
     }
-  };
-
-  const confirmDelete = (document: Document) => {
-    setDocumentToDelete(document);
-    onDeleteOpen();
-  };
-
-  const handleDelete = async () => {
-    if (!documentToDelete) return;
+  }
+  async function remove() {
+    if (!deleting) return;
     setSaving(true);
-    setError("");
-
+    setFormError("");
     try {
-      const response = await fetch(`/api/documents?id=${documentToDelete.id}`, {
-        method: "DELETE",
-      });
-
+      const response = await fetch(
+        `/api/documents?id=${encodeURIComponent(deleting.id)}`,
+        { method: "DELETE" },
+      );
       if (!response.ok)
         throw new Error(
-          (await response.json()).error || "Operasi dokumen gagal.",
+          (await response.json()).error || "Informasi gagal dihapus.",
         );
-      if (response.ok) {
-        await fetchDocuments();
-        onDeleteClose();
-      }
+      setDeleting(null);
+      setNotice("Informasi berhasil dihapus.");
+      await refresh();
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Dokumen gagal dihapus.",
+      setFormError(
+        error instanceof Error ? error.message : "Informasi gagal dihapus.",
       );
     } finally {
       setSaving(false);
     }
-  };
-
-  const formatFileSize = (bytes: number | null) => {
-    if (!bytes) return "-";
-    const kb = bytes / 1024;
-    if (kb < 1024) return `${kb.toFixed(2)} KB`;
-    return `${(kb / 1024).toFixed(2)} MB`;
-  };
-
-  if (loading) {
+  }
+  const years = Array.from(
+    new Set(items.flatMap((item) => (item.year ? [item.year] : []))),
+  ).sort((a, b) => b - a);
+  const filtered = items.filter(
+    (item) =>
+      (!category ||
+        (category === "uncategorized"
+          ? !item.ppidCategory
+          : item.ppidCategory === category)) &&
+      (!year || String(item.year) === year) &&
+      (!source || (item.sourceType ?? "DOCUMENT") === source) &&
+      `${item.title} ${item.description ?? ""} ${item.fileName} ${item.sourceType === "LINK" ? item.fileUrl : ""}`
+        .toLocaleLowerCase("id")
+        .includes(search.toLocaleLowerCase("id")),
+  );
+  const sourceValid =
+    form.sourceType === "LINK"
+      ? isSafePpidUrl(form.linkUrl.trim()) &&
+        /^https?:\/\//i.test(form.linkUrl.trim())
+      : !!form.documentUrl && !!form.fileName;
+  function actions(item: PpidInformation) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        Loading...
+      <div className="flex flex-wrap gap-2">
+        {isSafePpidUrl(item.fileUrl) && (
+          <a
+            href={item.fileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Buka ${item.title} (tab baru)`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950 dark:text-indigo-100"
+          >
+            <ArrowTopRightOnSquareIcon aria-hidden="true" className="h-4 w-4" />
+            Buka
+          </a>
+        )}
+        <Button
+          size="sm"
+          color="primary"
+          variant="flat"
+          startContent={
+            <PencilSquareIcon aria-hidden="true" className="h-4 w-4" />
+          }
+          aria-label={`Edit ${item.title}`}
+          isDisabled={!permissions.includes("ppid.update")}
+          onPress={() => edit(item)}
+        >
+          Edit
+        </Button>
+        <Button
+          size="sm"
+          color="danger"
+          variant="flat"
+          startContent={<TrashIcon aria-hidden="true" className="h-4 w-4" />}
+          aria-label={`Hapus ${item.title}`}
+          isDisabled={!permissions.includes("ppid.delete")}
+          onPress={() => {
+            setDeleting(item);
+            setFormError("");
+          }}
+        >
+          Hapus
+        </Button>
       </div>
     );
   }
-
+  function details(item: PpidInformation) {
+    return (
+      <div className="min-w-0 space-y-1.5">
+        <h2 className="font-semibold break-words">{item.title}</h2>
+        {item.description && (
+          <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">
+            {item.description}
+          </p>
+        )}
+        <p className="break-all text-xs text-slate-500 dark:text-slate-400">
+          {item.sourceType === "LINK" ? item.fileUrl : item.fileName}
+        </p>
+      </div>
+    );
+  }
+  function status(item: PpidInformation) {
+    return (
+      <span
+        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.isActive ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200"}`}
+      >
+        {item.isActive ? "Aktif" : "Nonaktif"}
+      </span>
+    );
+  }
   return (
-    <AdminPageLayout
-      title="Manajemen Dokumen PPID"
-      description="Kelola dokumen PPID (Pejabat Pengelola Informasi dan Dokumentasi)"
-      icon={<DocumentIcon className="w-8 h-8" />}
-    >
-      {error && !isOpen && !isDeleteOpen && (
-        <div role="alert" className="space-y-2 text-danger">
-          <p>{error}</p>
-          <Button onPress={fetchDocuments}>Coba lagi</Button>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold">Manajemen Informasi PPID</h1>
+          <p className="text-slate-600 dark:text-slate-300">
+            Kelola informasi publik berupa link website atau dokumen.
+          </p>
         </div>
-      )}
-      <Card>
-        <CardBody>
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <Input
-              aria-label="Cari dokumen"
-              placeholder="Cari dokumen…"
-              value={search}
-              onValueChange={setSearch}
-              className="max-w-sm"
-            />
-            <label className="text-sm">
-              Kategori{" "}
-              <select
-                aria-label="Filter kategori"
-                value={category}
-                onChange={(event) => setCategory(event.target.value)}
-                className="rounded-lg border bg-content1 p-2"
-              >
-                <option value="">Semua kategori</option>
-                <option value="uncategorized">Belum dikategorikan</option>
-                {Object.entries(PPID_CATEGORIES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Tahun{" "}
-              <select
-                aria-label="Filter tahun"
-                value={year}
-                onChange={(event) => setYear(event.target.value)}
-                className="rounded-lg border bg-content1 p-2"
-              >
-                <option value="">Semua tahun</option>
-                {years.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
-            </label>
+        <Button
+          color="primary"
+          startContent={<PlusIcon aria-hidden="true" className="h-5 w-5" />}
+          isDisabled={!permissions.includes("ppid.create")}
+          onPress={() => edit()}
+        >
+          Tambah informasi
+        </Button>
+      </header>
+      <section
+        aria-label="Ringkasan informasi"
+        className="grid grid-cols-3 gap-3"
+      >
+        {[
+          {
+            label: "Total informasi",
+            value: items.length,
+            style:
+              "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100",
+          },
+          {
+            label: "Link",
+            value: items.filter((item) => item.sourceType === "LINK").length,
+            style:
+              "border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-100",
+          },
+          {
+            label: "Dokumen",
+            value: items.filter((item) => item.sourceType !== "LINK").length,
+            style:
+              "border-teal-200 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-100",
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className={`rounded-2xl border p-4 ${stat.style}`}
+          >
+            <p className="text-2xl font-bold">{stat.value}</p>
+            <p className="text-sm">{stat.label}</p>
           </div>
-          <div className="flex justify-end mb-4">
+        ))}
+      </section>
+      {notice && (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
+        >
+          {notice}
+        </p>
+      )}
+      <section className="space-y-5 rounded-2xl border border-slate-200 bg-content1 p-4 md:p-6 dark:border-slate-700">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label="Cari informasi"
+            placeholder="Judul atau deskripsi…"
+            variant="bordered"
+            value={search}
+            onValueChange={setSearch}
+          />
+          <label className="space-y-1 text-sm">
+            <span>Kategori</span>
+            <select
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className={selectStyle}
+            >
+              <option value="">Semua kategori</option>
+              <option value="uncategorized">Belum dikategorikan</option>
+              {Object.entries(PPID_CATEGORIES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Tahun</span>
+            <select
+              value={year}
+              onChange={(event) => setYear(event.target.value)}
+              className={selectStyle}
+            >
+              <option value="">Semua tahun</option>
+              {years.map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          </label>
+          <label className="space-y-1 text-sm">
+            <span>Jenis sumber</span>
+            <select
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+              className={selectStyle}
+            >
+              <option value="">Semua sumber</option>
+              <option value="LINK">Link</option>
+              <option value="DOCUMENT">Dokumen</option>
+            </select>
+          </label>
+        </div>
+        {listError ? (
+          <div role="alert" className="space-y-3">
+            <p className="text-danger">{listError}</p>
             <Button
               color="primary"
-              startContent={<PlusIcon className="w-4 h-4" />}
-              isDisabled={!canCreate}
-              onPress={handleAdd}
+              startContent={<ArrowPathIcon className="h-4 w-4" />}
+              onPress={refresh}
             >
-              Tambah Dokumen PPID
+              Coba lagi
             </Button>
           </div>
-
-          <Table aria-label="Dokumen PPID table">
-            <TableHeader>
-              <TableColumn>NO</TableColumn>
-              <TableColumn>JUDUL</TableColumn>
-              <TableColumn>DESKRIPSI</TableColumn>
-              <TableColumn>FILE</TableColumn>
-              <TableColumn>UKURAN</TableColumn>
-              <TableColumn>URUTAN</TableColumn>
-              <TableColumn>AKSI</TableColumn>
-            </TableHeader>
-            <TableBody emptyContent="Belum ada dokumen PPID">
-              {filteredDocuments.map((doc, index) => (
-                <TableRow key={doc.id}>
-                  <TableCell>{index + 1}</TableCell>
-                  <TableCell>
-                    <p className="font-semibold">{doc.title}</p>
-                    <p className="text-xs text-default-500">
-                      {doc.ppidCategory
-                        ? PPID_CATEGORIES[doc.ppidCategory]
-                        : "Belum dikategorikan"}{" "}
-                      · {doc.year ?? "Tanpa tahun"} ·{" "}
-                      {doc.isActive ? "Aktif" : "Nonaktif"}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-sm text-default-500 line-clamp-2">
-                      {doc.description || "-"}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <a
-                      href={doc.fileUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 text-primary hover:underline"
+        ) : loading ? (
+          <p role="status">Memuat informasi…</p>
+        ) : filtered.length === 0 ? (
+          <p
+            role="status"
+            className="py-8 text-center text-slate-600 dark:text-slate-300"
+          >
+            Belum ada informasi yang sesuai.
+          </p>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">
+                  Daftar link dan dokumen PPID
+                </caption>
+                <thead className="border-b border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                  <tr>
+                    {[
+                      "Informasi",
+                      "Sumber",
+                      "Kategori / Tahun",
+                      "Status",
+                      "Urutan",
+                      "Aksi",
+                    ].map((label) => (
+                      <th key={label} scope="col" className="px-3 py-3">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="border-b border-slate-100 last:border-0 dark:border-slate-800"
                     >
-                      <DocumentIcon className="w-4 h-4" />
-                      <span className="text-sm">{doc.fileName}</span>
-                    </a>
-                  </TableCell>
-                  <TableCell>{formatFileSize(doc.fileSize)}</TableCell>
-                  <TableCell>{doc.order}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        isIconOnly
-                        variant="light"
-                        aria-label={`Edit ${doc.title}`}
-                        isDisabled={!canUpdate}
-                        onPress={() => handleEdit(doc)}
-                      >
-                        <PencilIcon className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        isIconOnly
-                        variant="light"
-                        color="danger"
-                        aria-label={`Hapus ${doc.title}`}
-                        isDisabled={!canDelete}
-                        onPress={() => confirmDelete(doc)}
-                      >
-                        <TrashIcon className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                      <td className="max-w-sm px-3 py-4">{details(item)}</td>
+                      <td className="px-3 py-4">
+                        <SourceBadge
+                          sourceType={item.sourceType ?? "DOCUMENT"}
+                        />
+                      </td>
+                      <td className="px-3 py-4">
+                        {item.ppidCategory
+                          ? PPID_CATEGORIES[item.ppidCategory]
+                          : "Belum dikategorikan"}
+                        <p className="mt-1 text-slate-500 dark:text-slate-400">
+                          {item.year ?? "Tanpa tahun"}
+                        </p>
+                      </td>
+                      <td className="px-3 py-4">{status(item)}</td>
+                      <td className="px-3 py-4">{item.order}</td>
+                      <td className="px-3 py-4">{actions(item)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-4 md:hidden">
+              {filtered.map((item) => (
+                <li
+                  key={item.id}
+                  className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-700"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <SourceBadge sourceType={item.sourceType ?? "DOCUMENT"} />
+                    {status(item)}
+                  </div>
+                  {details(item)}
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {item.ppidCategory
+                      ? PPID_CATEGORIES[item.ppidCategory]
+                      : "Belum dikategorikan"}{" "}
+                    · {item.year ?? "Tanpa tahun"} · Urutan {item.order}
+                  </p>
+                  {actions(item)}
+                </li>
               ))}
-            </TableBody>
-          </Table>
-        </CardBody>
-      </Card>
-
-      {/* Add/Edit Modal */}
+            </ul>
+          </>
+        )}
+      </section>
       <Modal
-        isOpen={isOpen}
-        onClose={onClose}
-        isDismissable={!saving}
-        hideCloseButton={saving}
-        isKeyboardDismissDisabled={saving}
+        isOpen={open}
+        onClose={() => {
+          if (!busy) setOpen(false);
+        }}
         size="2xl"
         scrollBehavior="inside"
+        isDismissable={!busy}
+        isKeyboardDismissDisabled={busy}
+        hideCloseButton={busy}
       >
         <ModalContent>
           <ModalHeader>
-            {formData.id ? "Edit Dokumen PPID" : "Tambah Dokumen PPID Baru"}
+            {form.id ? "Edit informasi PPID" : "Tambah informasi PPID"}
           </ModalHeader>
           <ModalBody>
-            {error && (
+            {formError && (
               <p role="alert" className="text-danger">
-                {error}
+                {formError}
               </p>
             )}
-            <label className="space-y-2 text-sm">
-              <span>Kategori dokumen</span>
-              <select
-                value={formData.ppidCategory}
-                onChange={(event) =>
-                  setFormData({ ...formData, ppidCategory: event.target.value })
+            <fieldset disabled={busy} className="space-y-5">
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-semibold">
+                  Sumber informasi
+                </legend>
+                <div className="grid grid-cols-2 gap-3">
+                  {(["DOCUMENT", "LINK"] as const).map((value) => {
+                    const Icon = value === "LINK" ? LinkIcon : DocumentTextIcon;
+                    return (
+                      <label
+                        key={value}
+                        className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${form.sourceType === value ? "border-blue-600 bg-blue-50 text-blue-900 dark:bg-blue-950 dark:text-blue-100" : "border-slate-300 dark:border-slate-600"}`}
+                      >
+                        <input
+                          type="radio"
+                          name="ppid-source"
+                          value={value}
+                          checked={form.sourceType === value}
+                          onChange={() =>
+                            setForm((current) => ({
+                              ...current,
+                              sourceType: value,
+                            }))
+                          }
+                          className="accent-blue-700"
+                        />
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                        <span className="font-semibold">
+                          {value === "LINK" ? "Link" : "Dokumen"}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <Input
+                label="Judul informasi"
+                value={form.title}
+                maxLength={191}
+                isRequired
+                onValueChange={(title) =>
+                  setForm((current) => ({ ...current, title }))
                 }
-                className="block w-full rounded-lg border bg-content1 p-3"
+              />
+              <Textarea
+                label="Deskripsi"
+                value={form.description}
+                onValueChange={(description) =>
+                  setForm((current) => ({ ...current, description }))
+                }
+              />
+              {form.sourceType === "LINK" ? (
+                <Input
+                  label="URL tautan"
+                  placeholder="https://…"
+                  type="url"
+                  value={form.linkUrl}
+                  isRequired
+                  description="Masukkan alamat lengkap website tujuan."
+                  onValueChange={(linkUrl) =>
+                    setForm((current) => ({ ...current, linkUrl }))
+                  }
+                />
+              ) : (
+                <DocumentUpload
+                  key={form.id || "new"}
+                  label="File dokumen"
+                  value={form.documentUrl}
+                  onUploadingChange={setUploading}
+                  onChange={(documentUrl, fileName, fileSize) =>
+                    setForm((current) => ({
+                      ...current,
+                      documentUrl,
+                      fileName,
+                      fileSize,
+                    }))
+                  }
+                />
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="space-y-2 text-sm">
+                  <span>Kategori informasi</span>
+                  <select
+                    value={form.ppidCategory}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        ppidCategory: event.target.value,
+                      }))
+                    }
+                    className={selectStyle}
+                  >
+                    <option value="">Belum dikategorikan</option>
+                    {Object.entries(PPID_CATEGORIES).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Input
+                  label="Tahun (opsional)"
+                  type="number"
+                  min={1900}
+                  max={9999}
+                  value={form.year}
+                  onValueChange={(year) =>
+                    setForm((current) => ({ ...current, year }))
+                  }
+                />
+              </div>
+              <Input
+                label="Urutan"
+                type="number"
+                min={0}
+                value={form.order}
+                onValueChange={(order) =>
+                  setForm((current) => ({ ...current, order }))
+                }
+              />
+              <Switch
+                isSelected={form.isActive}
+                onValueChange={(isActive) =>
+                  setForm((current) => ({ ...current, isActive }))
+                }
               >
-                <option value="">Belum dikategorikan</option>
-                {Object.entries(PPID_CATEGORIES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Input
-              label="Tahun dokumen (opsional)"
-              type="number"
-              min={1900}
-              max={9999}
-              value={formData.year}
-              onValueChange={(year) => setFormData({ ...formData, year })}
-            />
-            <Switch
-              isSelected={formData.isActive}
-              onValueChange={(isActive) =>
-                setFormData({ ...formData, isActive })
-              }
-            >
-              Tampilkan di situs publik
-            </Switch>
-            <Input
-              label="Judul Dokumen"
-              value={formData.title}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, title: e.target.value })
-              }
-              isRequired
-            />
-            <Textarea
-              label="Deskripsi"
-              value={formData.description}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              minRows={3}
-            />
-            <DocumentUpload
-              label="File Dokumen"
-              value={formData.fileUrl}
-              onChange={(url, fileName, fileSize) =>
-                setFormData({ ...formData, fileUrl: url, fileName, fileSize })
-              }
-            />
-            <Input
-              label="Urutan"
-              type="number"
-              value={formData.order.toString()}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setFormData({
-                  ...formData,
-                  order: parseInt(e.target.value) || 0,
-                })
-              }
-            />
+                Tampilkan di situs publik
+              </Switch>
+            </fieldset>
           </ModalBody>
           <ModalFooter>
-            <Button variant="light" isDisabled={saving} onPress={onClose}>
+            <Button
+              color="default"
+              variant="bordered"
+              isDisabled={busy}
+              onPress={() => setOpen(false)}
+            >
               Batal
             </Button>
             <Button
               color="primary"
-              onPress={handleSave}
               isLoading={saving}
-              isDisabled={saving || !formData.title.trim() || !formData.fileUrl}
+              isDisabled={busy || !form.title.trim() || !sourceValid}
+              onPress={save}
             >
-              Simpan
+              Simpan informasi
             </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
-
-      {/* Delete Modal */}
       <Modal
-        isOpen={isDeleteOpen}
-        onClose={onDeleteClose}
+        isOpen={!!deleting}
+        onClose={() => {
+          if (!saving) setDeleting(null);
+        }}
         isDismissable={!saving}
         hideCloseButton={saving}
         isKeyboardDismissDisabled={saving}
       >
         <ModalContent>
-          <ModalHeader>Konfirmasi Hapus</ModalHeader>
+          <ModalHeader>Hapus informasi?</ModalHeader>
           <ModalBody>
-            {error && (
+            {formError && (
               <p role="alert" className="text-danger">
-                {error}
+                {formError}
               </p>
             )}
             <p>
-              Apakah Anda yakin ingin menghapus dokumen{" "}
-              <strong>{documentToDelete?.title}</strong>?
+              Hapus <strong>{deleting?.title}</strong> dari daftar PPID?
             </p>
           </ModalBody>
           <ModalFooter>
-            <Button variant="light" isDisabled={saving} onPress={onDeleteClose}>
+            <Button
+              variant="bordered"
+              isDisabled={saving}
+              onPress={() => setDeleting(null)}
+            >
               Batal
             </Button>
-            <Button color="danger" isLoading={saving} onPress={handleDelete}>
-              Hapus
+            <Button color="danger" isLoading={saving} onPress={remove}>
+              Hapus informasi
             </Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </AdminPageLayout>
+    </div>
   );
 }

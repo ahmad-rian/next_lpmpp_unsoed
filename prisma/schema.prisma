@@ -230,9 +230,15 @@ enum PpidCategory {
   PENGADUAN
 }
 
+enum DocumentSourceType {
+  DOCUMENT
+  LINK
+}
+
 model Document {
   id          String       @id @default(cuid())
   type        DocumentType
+  sourceType  DocumentSourceType @default(DOCUMENT)
   ppidCategory PpidCategory?
   year        Int?
   title       String

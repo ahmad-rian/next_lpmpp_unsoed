@@ -8,10 +8,10 @@ import {
   getPpidSection,
   isSafePpidUrl,
   PPID_REFERENCE_LINKS,
-  PPID_SECTIONS,
-  ppidHref,
+  PPID_MENU,
   type PpidPageContent,
 } from "@/lib/ppid";
+import { PpidAction, PpidIcon, DestinationIcon, PPID_TONES } from "./visuals";
 import { PpidDocumentList } from "./document-list";
 
 export function PpidContent({ page }: { page: PpidPageContent }) {
@@ -27,14 +27,7 @@ export function PpidContent({ page }: { page: PpidPageContent }) {
             .filter((link) => isSafePpidUrl(link.url))
             .map((link, index) => (
               <li key={`${link.url}-${index}`}>
-                <a
-                  href={link.url}
-                  className="inline-block rounded-lg border border-default-300 px-4 py-3 text-red-600 underline-offset-4 hover:underline dark:text-red-400"
-                  target={link.url.startsWith("http") ? "_blank" : undefined}
-                  rel="noopener noreferrer"
-                >
-                  {link.label}
-                </a>
+                <PpidAction href={link.url}>{link.label}</PpidAction>
               </li>
             ))}
         </ul>
@@ -71,9 +64,6 @@ export function PpidPublicPage({ slug }: { slug: string }) {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <p className="text-sm font-medium uppercase tracking-wider text-red-600 dark:text-red-400">
-          Layanan Informasi Publik · LPMPP Unsoed
-        </p>
         <h1 className="text-3xl font-bold md:text-4xl">
           {page?.title ?? section.title}
         </h1>
@@ -88,7 +78,10 @@ export function PpidPublicPage({ slug }: { slug: string }) {
         ) : error ? (
           <div role="alert" className="space-y-3">
             <p>{error}</p>
-            <Button onPress={() => setAttempt((value) => value + 1)}>
+            <Button
+              color="primary"
+              onPress={() => setAttempt((value) => value + 1)}
+            >
               Coba lagi
             </Button>
           </div>
@@ -111,14 +104,16 @@ export function PpidPublicPage({ slug }: { slug: string }) {
             <ul className="flex flex-wrap gap-3">
               {PPID_REFERENCE_LINKS[slug].map((link) => (
                 <li key={link.url}>
-                  <Link
+                  <PpidAction
                     href={link.url}
-                    target={link.url.startsWith("http") ? "_blank" : undefined}
-                    rel="noopener noreferrer"
-                    className="inline-block rounded-lg bg-default-100 px-4 py-3 text-sm hover:text-red-600 focus-visible:outline focus-visible:outline-2"
+                    tone={
+                      link.url.includes("ppid.unsoed.ac.id")
+                        ? "universitas"
+                        : "informasi-berkala"
+                    }
                   >
                     {link.label}
-                  </Link>
+                  </PpidAction>
                 </li>
               ))}
             </ul>
@@ -130,16 +125,31 @@ export function PpidPublicPage({ slug }: { slug: string }) {
           aria-label="Submenu PPID"
           className="grid gap-4 sm:grid-cols-2"
         >
-          {PPID_SECTIONS.slice(1).map((item) => (
+          {PPID_MENU.slice(1).map((item) => (
             <Link
               key={item.slug}
-              href={ppidHref(item.slug)}
-              className="space-y-2 rounded-2xl border border-default-200 bg-content1 p-6 transition-colors hover:border-red-500 focus-visible:outline focus-visible:outline-2"
+              href={item.href}
+              target={item.slug === "universitas" ? "_blank" : undefined}
+              rel={
+                item.slug === "universitas" ? "noopener noreferrer" : undefined
+              }
+              className={`group space-y-4 rounded-2xl border p-6 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${PPID_TONES[item.slug].surface}`}
             >
-              <h2 className="text-lg font-semibold">
-                {item.title} <span aria-hidden="true">→</span>
-              </h2>
-              <p className="text-sm text-default-500">{item.description}</p>
+              <div className="flex items-center justify-between gap-4">
+                <PpidIcon slug={item.slug} className="h-8 w-8" />
+                <DestinationIcon href={item.href} />
+              </div>
+              <h2 className="text-lg font-semibold">{item.title}</h2>
+              <p className="text-sm leading-relaxed">{item.description}</p>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4">
+                {item.slug === "universitas"
+                  ? "Buka portal universitas"
+                  : "Lihat informasi"}
+                <DestinationIcon href={item.href} />
+              </span>
+              {item.slug === "universitas" && (
+                <span className="sr-only"> (tab baru)</span>
+              )}
             </Link>
           ))}
         </section>

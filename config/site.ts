@@ -1,4 +1,4 @@
-import { PPID_SECTIONS, ppidHref } from "@/lib/ppid";
+import { PPID_MENU } from "@/lib/ppid";
 
 export type SiteConfig = typeof siteConfig;
 
@@ -155,11 +155,11 @@ export const siteConfig = {
     {
       label: "PPID",
       href: "/ppid",
-      children: PPID_SECTIONS.slice(1).map(section => ({
+      children: PPID_MENU.slice(1).map(section => ({
         label: section.title,
-        href: ppidHref(section.slug),
+        href: section.href,
         description: section.description,
-        icon: "document",
+        icon: section.slug === "universitas" ? "globe" : "document",
       })),
     },
     {

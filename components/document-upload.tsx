@@ -9,6 +9,7 @@ interface DocumentUploadProps {
   value: string | null;
   onChange: (url: string, fileName: string, fileSize: number) => void;
   description?: string;
+  onUploadingChange?: (uploading: boolean) => void;
 }
 
 const DocumentIcon = ({ className }: { className?: string }) => (
@@ -23,7 +24,7 @@ const UploadIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-export function DocumentUpload({ label, value, onChange, description }: DocumentUploadProps) {
+export function DocumentUpload({ label, value, onChange, description, onUploadingChange }: DocumentUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState<string | null>(value ? value.split('/').pop() || null : null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -36,6 +37,7 @@ export function DocumentUpload({ label, value, onChange, description }: Document
 
     // Upload file
     setUploading(true);
+    onUploadingChange?.(true);
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -60,6 +62,7 @@ export function DocumentUpload({ label, value, onChange, description }: Document
       setFileName(null);
     } finally {
       setUploading(false);
+      onUploadingChange?.(false);
     }
   };
 

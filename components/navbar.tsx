@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { ArrowTopRightOnSquareIcon } from "@heroicons/react/24/outline";
 
 import {
   Navbar as ResizableNavbar,
@@ -153,6 +154,8 @@ export const Navbar = () => {
                           <Link
                             key={`mobile-child-${idx}-${childIdx}`}
                             href={child.href}
+                            target={/^https?:\/\//i.test(child.href) ? "_blank" : undefined}
+                            rel={/^https?:\/\//i.test(child.href) ? "noopener noreferrer" : undefined}
                             onClick={() => setIsMobileMenuOpen(false)}
                             className={`flex items-center gap-2 text-sm py-2 transition-colors ${isActive(child.href)
                               ? "text-red-600 dark:text-red-400 font-semibold"
@@ -164,7 +167,7 @@ export const Navbar = () => {
                                 {child.icon}
                               </span>
                             )}
-                            {child.label}
+                            {child.label}{/^https?:\/\//i.test(child.href) && <><ArrowTopRightOnSquareIcon aria-hidden="true" className="ml-1 inline h-4 w-4 shrink-0" /><span className="sr-only"> (tab baru)</span></>}
                           </Link>
                         ))}
                       </div>

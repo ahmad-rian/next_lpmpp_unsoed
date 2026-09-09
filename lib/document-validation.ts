@@ -10,6 +10,10 @@ export function isDocumentType(value: unknown): value is DocumentKind {
 export function documentPermission(type: DocumentKind, action: string) {
   return `${type === "PPID" ? "ppid" : "spmi-documents"}.${action}`;
 }
+export function isDocumentSource(value: unknown): value is "DOCUMENT" | "LINK" {
+  return value === "DOCUMENT" || value === "LINK";
+}
+
 export function validateDocument(
   data: Record<string, unknown>,
   type: DocumentKind,
@@ -20,7 +24,13 @@ export function validateDocument(
     data.title.length > 191
   )
     return "Judul dokumen wajib diisi (maksimal 191 karakter)";
-  if (
+  const source = data.sourceType === undefined ? "DOCUMENT" : data.sourceType;
+  if (!isDocumentSource(source)) return "Jenis sumber tidak valid";
+  if (source === "LINK") {
+    if (type !== "PPID") return "Sumber Link hanya tersedia untuk PPID";
+    if (!isSafePpidUrl(data.fileUrl) || !/^https?:\/\//i.test(data.fileUrl))
+      return "Masukkan URL lengkap dengan http:// atau https://";
+  } else if (
     typeof data.fileName !== "string" ||
     !data.fileName.trim() ||
     data.fileName.length > 191 ||
