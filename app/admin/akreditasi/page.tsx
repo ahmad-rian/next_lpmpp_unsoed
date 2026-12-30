@@ -5,6 +5,7 @@ import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Chip } from "@heroui/chip";
 import { Tabs, Tab } from "@heroui/tabs";
 import { Spinner } from "@heroui/spinner";
+import { countRanks, getRankChipColor, getRankLabel } from "@/lib/accreditation-ranks";
 import { notifyError } from "@/lib/notify";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
@@ -29,16 +30,6 @@ interface StudyProgramAccreditation {
 }
 
 const COLORS = ["#DC2626", "#EA580C", "#CA8A04", "#16A34A", "#2563EB", "#7C3AED", "#DB2777"];
-
-const RANK_LABELS: Record<string, string> = {
-  UNGGUL: "UNGGUL",
-  BAIK_SEKALI: "BAIK SEKALI",
-  BAIK: "BAIK",
-  TERAKREDITASI: "TERAKREDITASI",
-  A: "A",
-  B: "B",
-  C: "C",
-};
 
 const LEVEL_LABELS: Record<string, string> = {
   D3: "D-III",
@@ -74,15 +65,7 @@ export default function AdminAkreditasiPage() {
   };
 
   // Prepare chart data
-  const rankData = [
-    { name: 'UNGGUL', value: studyProgramAccreditations.filter(item => item.rank === 'UNGGUL').length },
-    { name: 'BAIK SEKALI', value: studyProgramAccreditations.filter(item => item.rank === 'BAIK_SEKALI').length },
-    { name: 'BAIK', value: studyProgramAccreditations.filter(item => item.rank === 'BAIK').length },
-    { name: 'TERAKREDITASI', value: studyProgramAccreditations.filter(item => item.rank === 'TERAKREDITASI').length },
-    { name: 'A', value: studyProgramAccreditations.filter(item => item.rank === 'A').length },
-    { name: 'B', value: studyProgramAccreditations.filter(item => item.rank === 'B').length },
-    { name: 'C', value: studyProgramAccreditations.filter(item => item.rank === 'C').length },
-  ];
+  const rankData = countRanks(studyProgramAccreditations);
 
   const levelData = [
     { name: 'D-III', value: studyProgramAccreditations.filter(item => item.level === 'D3').length },
@@ -125,7 +108,7 @@ export default function AdminAkreditasiPage() {
         </Card>
         <Card className="border-l-4 border-green-500">
           <CardBody className="p-4">
-            <p className="text-sm text-default-600">Peringkat Unggul</p>
+            <p className="text-sm text-default-600">Terakreditasi Unggul</p>
             <p className="text-3xl font-bold text-green-600">
               {studyProgramAccreditations.filter((p) => p.rank === "UNGGUL").length}
             </p>
@@ -133,9 +116,9 @@ export default function AdminAkreditasiPage() {
         </Card>
         <Card className="border-l-4 border-yellow-500">
           <CardBody className="p-4">
-            <p className="text-sm text-default-600">Peringkat A</p>
+            <p className="text-sm text-default-600">Terakreditasi Pertama</p>
             <p className="text-3xl font-bold text-yellow-600">
-              {studyProgramAccreditations.filter((p) => p.rank === "A").length}
+              {studyProgramAccreditations.filter((p) => p.rank === "TERAKREDITASI_PERTAMA").length}
             </p>
           </CardBody>
         </Card>
@@ -150,10 +133,10 @@ export default function AdminAkreditasiPage() {
           </CardHeader>
           <CardBody>
             <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={rankData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
+              <BarChart data={rankData} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis type="number" />
-                <YAxis type="category" dataKey="name" width={110} fontSize={12} />
+                <YAxis type="category" dataKey="name" width={180} fontSize={12} />
                 <Tooltip />
                 <Legend />
                 <Bar dataKey="value" fill="#DC2626" name="Jumlah Program Studi" />
@@ -253,10 +236,10 @@ export default function AdminAkreditasiPage() {
                           {acc.rank ? (
                             <Chip
                               size="sm"
-                              color={acc.rank === "UNGGUL" || acc.rank === "A" ? "success" : "warning"}
+                              color={getRankChipColor(acc.rank)}
                               variant="flat"
                             >
-                              {RANK_LABELS[acc.rank] || acc.rank}
+                              {getRankLabel(acc.rank)}
                             </Chip>
                           ) : (
                             "-"

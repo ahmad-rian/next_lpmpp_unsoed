@@ -19,6 +19,8 @@ import { Pagination } from "@heroui/pagination";
 import { Alert } from "@heroui/alert";
 import { AdminPageLayout } from "@/components/admin-page-layout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
+import { AccreditationRankSummary } from "@/components/accreditation-rank-summary";
+import { getRankChipColor, getRankFullLabel, getRankLabel, getRankOptions, matchesRankSearch, type RankCount } from "@/lib/accreditation-ranks";
 import { calculateAccreditationStatus, formatDateID } from "@/lib/accreditation-utils";
 import { notifySuccess, notifyError } from "@/lib/notify";
 import { useDeleteConfirm } from "@/hooks/use-delete-confirm";
@@ -71,11 +73,6 @@ interface StudyProgramAccreditation {
   isActive: boolean;
 }
 
-interface ChartData {
-  name: string;
-  value: number;
-}
-
 const LEVEL_OPTIONS = [
   { key: "D3", label: "D-III" },
   { key: "S1", label: "S1" },
@@ -85,35 +82,9 @@ const LEVEL_OPTIONS = [
   { key: "SPESIALIS", label: "Spesialis" },
 ];
 
-const RANK_OPTIONS = [
-  { key: "UNGGUL", label: "UNGGUL", color: "success" },
-  { key: "BAIK_SEKALI", label: "BAIK SEKALI", color: "primary" },
-  { key: "BAIK", label: "BAIK", color: "warning" },
-  { key: "TERAKREDITASI", label: "TERAKREDITASI", color: "default" },
-  { key: "A", label: "A", color: "success" },
-  { key: "B", label: "B", color: "primary" },
-  { key: "C", label: "C", color: "warning" },
-];
-
-const getRankColor = (rank: string | null): string => {
-  if (!rank) return "#6b7280";
-  if (rank === "UNGGUL" || rank === "A") return "#22c55e";
-  if (rank === "BAIK_SEKALI" || rank === "B") return "#3b82f6";
-  if (rank === "BAIK" || rank === "C") return "#eab308";
-  return "#6b7280";
-};
-
-const getRankChipColor = (rank: string | null): "success" | "primary" | "warning" | "default" => {
-  if (!rank) return "default";
-  if (rank === "UNGGUL" || rank === "A") return "success";
-  if (rank === "BAIK_SEKALI" || rank === "B") return "primary";
-  if (rank === "BAIK" || rank === "C") return "warning";
-  return "default";
-};
-
 export default function AkreditasiProdiPage() {
   const [accreditations, setAccreditations] = useState<StudyProgramAccreditation[]>([]);
-  const [chartData, setChartData] = useState<ChartData[]>([]);
+  const [chartData, setChartData] = useState<RankCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -189,7 +160,7 @@ export default function AkreditasiProdiPage() {
       (acc.faculty && acc.faculty.toLowerCase().includes(searchLower)) ||
       (acc.korprodi && acc.korprodi.toLowerCase().includes(searchLower)) ||
       (acc.skNumber && acc.skNumber.toLowerCase().includes(searchLower)) ||
-      (acc.rank && acc.rank.toLowerCase().includes(searchLower));
+      matchesRankSearch(acc.rank, searchLower);
 
     return levelMatch && searchMatch;
   });
@@ -374,7 +345,7 @@ export default function AkreditasiProdiPage() {
       item.level,
       item.skNumber || "-",
       item.skYear || "-",
-      item.rank,
+      getRankFullLabel(item.rank),
     ]);
 
     const csvContent = [
@@ -470,42 +441,19 @@ export default function AkreditasiProdiPage() {
               </div>
 
               {/* Stats Summary */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <div className="p-3 bg-default-100 rounded-lg">
-                  <p className="text-xs text-default-600">Total Program</p>
-                  <p className="text-2xl font-bold text-primary">{accreditations.length}</p>
-                </div>
-                <div className="p-3 bg-success-50 rounded-lg">
-                  <p className="text-xs text-success-700">Unggul & A</p>
-                  <p className="text-2xl font-bold text-success-600">
-                    {accreditations.filter(a => a.rank === "UNGGUL" || a.rank === "A").length}
-                  </p>
-                </div>
-                <div className="p-3 bg-primary-50 rounded-lg">
-                  <p className="text-xs text-primary-700">Baik Sekali & B</p>
-                  <p className="text-2xl font-bold text-primary-600">
-                    {accreditations.filter(a => a.rank === "BAIK_SEKALI" || a.rank === "B").length}
-                  </p>
-                </div>
-                <div className="p-3 bg-warning-50 rounded-lg">
-                  <p className="text-xs text-warning-700">Baik & C</p>
-                  <p className="text-2xl font-bold text-warning-600">
-                    {accreditations.filter(a => a.rank === "BAIK" || a.rank === "C").length}
-                  </p>
-                </div>
-              </div>
+              <AccreditationRankSummary items={accreditations} />
 
               {chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 30, left: 120, bottom: 5 }}>
+                  <BarChart data={chartData} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis type="number" />
-                    <YAxis type="category" dataKey="name" width={110} fontSize={12} />
+                    <YAxis type="category" dataKey="name" width={180} fontSize={12} />
                     <Tooltip />
                     <Legend />
                     <Bar dataKey="value" name="Jumlah Program Studi">
                       {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={getRankColor(entry.name)} />
+                        <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -561,7 +509,7 @@ export default function AkreditasiProdiPage() {
                   </TableCell>
                   <TableCell>
                     <Chip color={getRankChipColor(item.rank)} variant="flat" size="sm">
-                      {item.rank}
+                      {getRankLabel(item.rank)}
                     </Chip>
                   </TableCell>
                   <TableCell>
@@ -721,9 +669,9 @@ export default function AkreditasiProdiPage() {
                   }
                   isRequired
                 >
-                  {RANK_OPTIONS.map((option) => (
+                  {getRankOptions(editingItem?.rank).map((option) => (
                     <SelectItem key={option.key}>
-                      {option.label}
+                      {option.fullLabel}
                     </SelectItem>
                   ))}
                 </Select>

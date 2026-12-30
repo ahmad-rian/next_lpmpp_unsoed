@@ -8,6 +8,8 @@ import { Input } from "@heroui/input";
 import { Skeleton } from "@heroui/skeleton";
 import { Pagination } from "@heroui/pagination";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from "recharts";
+import { AccreditationRankSummary } from "@/components/accreditation-rank-summary";
+import { countRanks, getRankChipColor, getRankLabel, matchesRankSearch } from "@/lib/accreditation-ranks";
 
 interface StudyProgramAccreditation {
   id: string;
@@ -57,16 +59,6 @@ const getCountdown = (dateStr: string | null) => {
   return { text: text.trim(), color };
 };
 
-const RANK_LABELS: Record<string, string> = {
-  UNGGUL: "UNGGUL",
-  BAIK_SEKALI: "BAIK SEKALI",
-  BAIK: "BAIK",
-  TERAKREDITASI: "TERAKREDITASI",
-  A: "A",
-  B: "B",
-  C: "C",
-};
-
 const LEVEL_LABELS: Record<string, string> = {
   D3: "D-III",
   S1: "S1",
@@ -91,33 +83,6 @@ const SearchIcon = () => (
     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
   </svg>
 );
-
-const getRankColor = (rank: string) => {
-  const colors: Record<string, string> = {
-    UNGGUL: "#16A34A",
-    "BAIK SEKALI": "#2563EB",
-    BAIK: "#CA8A04",
-    "TERAKREDITASI SEMENTARA": "#EA580C",
-    A: "#16A34A",
-    B: "#2563EB",
-    C: "#CA8A04",
-  };
-  return colors[rank] || "#6B7280";
-};
-
-const getRankChipColor = (rank: string | null) => {
-  if (!rank) return "default";
-  const colorMap: Record<string, "success" | "primary" | "warning" | "danger" | "default"> = {
-    UNGGUL: "success",
-    BAIK_SEKALI: "primary",
-    BAIK: "warning",
-    TERAKREDITASI: "default",
-    A: "success",
-    B: "primary",
-    C: "warning",
-  };
-  return colorMap[rank] || "default";
-};
 
 export default function AkreditasiProgramStudiPage() {
   const [loading, setLoading] = useState(true);
@@ -149,7 +114,7 @@ export default function AkreditasiProgramStudiPage() {
     .filter((acc) => filterLevel === "all" || acc.level === filterLevel)
     .filter((acc) =>
       acc.studyProgram.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (acc.rank && RANK_LABELS[acc.rank].toLowerCase().includes(searchQuery.toLowerCase()))
+      matchesRankSearch(acc.rank, searchQuery)
     );
 
   const totalPages = Math.ceil(filteredAccreditations.length / rowsPerPage);
@@ -159,15 +124,7 @@ export default function AkreditasiProgramStudiPage() {
   );
 
   // Chart data
-  const chartData = [
-    { name: 'UNGGUL', value: accreditations.filter(item => item.rank === 'UNGGUL').length },
-    { name: 'BAIK SEKALI', value: accreditations.filter(item => item.rank === 'BAIK_SEKALI').length },
-    { name: 'BAIK', value: accreditations.filter(item => item.rank === 'BAIK').length },
-    { name: 'TERAKREDITASI', value: accreditations.filter(item => item.rank === 'TERAKREDITASI').length },
-    { name: 'A', value: accreditations.filter(item => item.rank === 'A').length },
-    { name: 'B', value: accreditations.filter(item => item.rank === 'B').length },
-    { name: 'C', value: accreditations.filter(item => item.rank === 'C').length },
-  ].filter(item => item.value > 0);
+  const chartData = countRanks(accreditations);
 
   // Reset page when filter or search changes
   useEffect(() => {
@@ -203,37 +160,8 @@ export default function AkreditasiProgramStudiPage() {
       </div>
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-8 max-w-7xl mx-auto">
-        <Card className="shadow-md border-l-4 border-blue-500">
-          <CardBody className="p-3 md:p-4">
-            <p className="text-xs md:text-sm text-default-600 mb-1">Total Program</p>
-            <p className="text-2xl md:text-3xl font-bold text-blue-600">{accreditations.length}</p>
-          </CardBody>
-        </Card>
-        <Card className="shadow-md border-l-4 border-green-500">
-          <CardBody className="p-3 md:p-4">
-            <p className="text-xs md:text-sm text-default-600 mb-1">Unggul & A</p>
-            <p className="text-2xl md:text-3xl font-bold text-green-600">
-              {accreditations.filter(a => a.rank === "UNGGUL" || a.rank === "A").length}
-            </p>
-          </CardBody>
-        </Card>
-        <Card className="shadow-md border-l-4 border-blue-500">
-          <CardBody className="p-3 md:p-4">
-            <p className="text-xs md:text-sm text-default-600 mb-1">Baik Sekali & B</p>
-            <p className="text-2xl md:text-3xl font-bold text-blue-600">
-              {accreditations.filter(a => a.rank === "BAIK_SEKALI" || a.rank === "B").length}
-            </p>
-          </CardBody>
-        </Card>
-        <Card className="shadow-md border-l-4 border-yellow-500">
-          <CardBody className="p-3 md:p-4">
-            <p className="text-xs md:text-sm text-default-600 mb-1">Baik & C</p>
-            <p className="text-2xl md:text-3xl font-bold text-yellow-600">
-              {accreditations.filter(a => a.rank === "BAIK" || a.rank === "C").length}
-            </p>
-          </CardBody>
-        </Card>
+      <div className="mb-8 max-w-7xl mx-auto">
+        <AccreditationRankSummary items={accreditations} />
       </div>
 
       {/* Chart Section */}
@@ -248,7 +176,7 @@ export default function AkreditasiProgramStudiPage() {
             </p>
           </CardHeader>
           <CardBody className="px-2 md:px-4">
-            {chartData.length > 0 ? (
+            {accreditations.length > 0 ? (
               <div className="w-full overflow-x-auto">
                 <ResponsiveContainer width="100%" height={300} minWidth={300}>
                   <BarChart
@@ -261,7 +189,7 @@ export default function AkreditasiProgramStudiPage() {
                     <YAxis
                       type="category"
                       dataKey="name"
-                      width={100}
+                      width={150}
                       tick={{ fontSize: 10 }}
                     />
                     <Tooltip
@@ -271,7 +199,7 @@ export default function AkreditasiProgramStudiPage() {
                     <Legend wrapperStyle={{ fontSize: '12px' }} />
                     <Bar dataKey="value" name="Jumlah Program Studi">
                       {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={getRankColor(entry.name)} />
+                        <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -379,7 +307,7 @@ export default function AkreditasiProgramStudiPage() {
                         </td>
                         <td className="py-3 px-4 text-sm">
                           <Chip size="sm" variant="flat" color={getRankChipColor(acc.rank)}>
-                            {acc.rank ? RANK_LABELS[acc.rank] || acc.rank : "-"}
+                            {getRankLabel(acc.rank)}
                           </Chip>
                         </td>
                       </tr>
@@ -423,7 +351,7 @@ export default function AkreditasiProgramStudiPage() {
                           )}
                         </div>
                         <Chip size="sm" variant="flat" color={getRankChipColor(acc.rank)}>
-                          {acc.rank ? RANK_LABELS[acc.rank] || acc.rank : "-"}
+                          {getRankLabel(acc.rank)}
                         </Chip>
                       </div>
                       <div className="flex items-center gap-3 text-xs text-default-500 pt-2 border-t border-default-100">

@@ -6,6 +6,7 @@ import { Card, CardBody } from "@heroui/card";
 import { Chip } from "@heroui/chip";
 import { Button } from "@heroui/button";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { countRanks, getRankChipColor, getRankLabel, type RankCount } from "@/lib/accreditation-ranks";
 import { calculateAccreditationStatus, formatDateID } from "@/lib/accreditation-utils";
 
 interface Accreditation {
@@ -31,16 +32,6 @@ interface Agenda {
     isActive: boolean;
 }
 
-const RANK_COLORS = {
-    UNGGUL: "#22c55e",
-    BAIK_SEKALI: "#3b82f6",
-    BAIK: "#eab308",
-    A: "#22c55e",
-    B: "#3b82f6",
-    C: "#eab308",
-    TERAKREDITASI: "#6b7280",
-};
-
 const LEVEL_LABELS: Record<string, string> = {
     D3: "D-III",
     S1: "S1",
@@ -52,7 +43,7 @@ const LEVEL_LABELS: Record<string, string> = {
 
 export default function InfoSection() {
     const [criticalAccreditations, setCriticalAccreditations] = useState<Accreditation[]>([]);
-    const [rankDistribution, setRankDistribution] = useState<any[]>([]);
+    const [rankDistribution, setRankDistribution] = useState<RankCount[]>([]);
     const [agendas, setAgendas] = useState<Agenda[]>([]);
     const [loading, setLoading] = useState(true);
     const [currentMonth, setCurrentMonth] = useState(new Date().getMonth() + 1);
@@ -92,20 +83,7 @@ export default function InfoSection() {
             setCriticalAccreditations(critical);
 
             // Calculate rank distribution for pie chart
-            const rankCounts: Record<string, number> = {};
-            data.forEach((item) => {
-                if (item.rank) {
-                    rankCounts[item.rank] = (rankCounts[item.rank] || 0) + 1;
-                }
-            });
-
-            const chartData = Object.entries(rankCounts).map(([rank, count]) => ({
-                name: rank,
-                value: count,
-                color: RANK_COLORS[rank as keyof typeof RANK_COLORS] || "#6b7280",
-            }));
-
-            setRankDistribution(chartData);
+            setRankDistribution(countRanks(data).filter(({ value }) => value > 0));
         } catch (error) {
             console.error("Error fetching accreditations:", error);
         }
@@ -257,8 +235,8 @@ export default function InfoSection() {
                                                         <Chip size="sm" variant="flat" color="primary" className="text-xs h-5">
                                                             {LEVEL_LABELS[item.level] || item.level}
                                                         </Chip>
-                                                        <Chip size="sm" variant="flat" color="success" className="text-xs h-5">
-                                                            {item.rank}
+                                                        <Chip size="sm" variant="flat" color={getRankChipColor(item.rank)} className="text-xs h-5">
+                                                            {getRankLabel(item.rank)}
                                                         </Chip>
                                                     </div>
                                                     <div className="flex items-center justify-between gap-2">
@@ -354,7 +332,7 @@ export default function InfoSection() {
                                                             style={{ backgroundColor: item.color }}
                                                         />
                                                         <span className="text-[10px] sm:text-xs font-bold text-gray-700 dark:text-gray-300 leading-tight break-words">
-                                                            {item.name.replace(/_/g, ' ')}
+                                                            {item.name}
                                                         </span>
                                                     </div>
                                                     <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">

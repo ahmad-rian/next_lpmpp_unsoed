@@ -614,6 +614,9 @@ enum AccreditationRank {
   A
   B
   C
+  TERAKREDITASI_PERTAMA
+  TERAKREDITASI_SEMENTARA
+  PROGRAM_STUDI_BARU
 }
 
 enum ExpertiseType {
